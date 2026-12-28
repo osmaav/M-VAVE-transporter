@@ -1,0 +1,37 @@
+name: Build RP2040 MIDI Hub UF2
+
+on:
+  push:
+    branches:
+      - midi-hub-fm1
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install ARM GCC and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential
+
+      - name: Clone Pico SDK 2.2.0
+        run: |
+          git clone --depth 1 --branch 2.2.0 https://github.com $HOME/pico-sdk
+          cd $HOME/pico-sdk && git submodule update --init
+
+      - name: Build UF2 for Waveshare RP2040-Zero
+        run: |
+          cmake -S midi_hub -B build -DPICO_SDK_PATH=$HOME/pico-sdk -DPICO_BOARD=waveshare_rp2040_zero
+          cmake --build build -j$(nproc)
+
+      - name: Upload UF2 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rp2040_midi_hub-uf2
+          path: build/rp2040_midi_hub.uf2
