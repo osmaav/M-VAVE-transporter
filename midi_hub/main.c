@@ -20,7 +20,7 @@
 
 // Флаги состояния USB-Host для индикации на Core 0
 static volatile bool host_mounted = false;
-static volatile uint8_t host_dev_addr = 0;
+static volatile uint8_t host_midi_idx = 0;
 static volatile bool led_dirty = true;
 
 // =========================================================================
@@ -28,7 +28,7 @@ static volatile bool led_dirty = true;
 // =========================================================================
 static inline void ws2812_send_bit(bool bit) {
     // 1 такт на 120 МГц = 8.33 нс.
-    // T1H ~ 800 нс (96 тактов), T0H ~ 400 нс (48 тактов)
+    // T1H ~ 800 нс, T0H ~ 400 нс
     gpio_put(WS2812_PIN, 1);
     if (bit) {
         for (volatile int i = 0; i < 14; i++) __asm volatile("nop");
@@ -42,7 +42,7 @@ static inline void ws2812_send_bit(bool bit) {
 }
 
 static void ws2812_set_rgb(uint8_t r, uint8_t g, uint8_t b) {
-    // Ограничение яркости (~15%), чтобы светодиод не слепил
+    // Ограничение яркости (~12%), чтобы светодиод не слепил
     r >>= 3;
     g >>= 3;
     b >>= 3;
@@ -80,41 +80,40 @@ void core1_main(void) {
         // Обработка обратного трафика из Core 0 (FM-1 -> SMK-25)
         while (multicore_fifo_rvalid()) {
             uint32_t raw = multicore_fifo_pop_blocking();
-            if (host_mounted && host_dev_addr != 0) {
+            if (host_mounted) {
                 uint8_t packet[4] = {
                     (raw >> 24) & 0xFF,
                     (raw >> 16) & 0xFF,
                     (raw >> 8)  & 0xFF,
                     raw & 0xFF
                 };
-                tuh_midi_packet_write(host_dev_addr, packet);
+                tuh_midi_packet_write(host_midi_idx, packet);
             }
         }
     }
 }
 
-// Колбэк при подключении SMK-25 (Core 1)
-void tuh_midi_mount_cb(uint8_t dev_addr, uint8_t in_ep, uint8_t out_ep, uint8_t num_cables_rx, uint16_t num_cables_tx) {
-    (void) in_ep; (void) out_ep; (void) num_cables_rx; (void) num_cables_tx;
-    host_dev_addr = dev_addr;
+// Колбэк при подключении SMK-25 (актуальный API TinyUSB)
+void tuh_midi_mount_cb(uint8_t idx, const tuh_midi_mount_cb_t *mount_cb_data) {
+    (void) mount_cb_data;
+    host_midi_idx = idx;
     host_mounted = true;
     led_dirty = true;
 }
 
 // Колбэк при отключении SMK-25 (Core 1)
-void tuh_midi_unmount_cb(uint8_t dev_addr, uint8_t instance) {
-    (void) dev_addr; (void) instance;
+void tuh_midi_unmount_cb(uint8_t idx) {
+    (void) idx;
     host_mounted = false;
-    host_dev_addr = 0;
     led_dirty = true;
 }
 
 // Колбэк приёма MIDI-пакетов от SMK-25 (Core 1 -> Core 0)
-void tuh_midi_rx_cb(uint8_t dev_addr, uint32_t num_packets) {
+void tuh_midi_rx_cb(uint8_t idx, uint32_t num_packets) {
     (void) num_packets;
 
     uint8_t packet[4];
-    while (tuh_midi_packet_read(dev_addr, packet)) {
+    while (tuh_midi_packet_read(idx, packet)) {
         uint32_t packed = ((uint32_t)packet[0] << 24) |
                           ((uint32_t)packet[1] << 16) |
                           ((uint32_t)packet[2] << 8)  |
@@ -208,7 +207,7 @@ int main(void) {
                     multicore_fifo_push_blocking(packed);
                 }
 
-                // Фиолетовая вспышка при приеме Clock/CC от FM-1 (не чаще раза в 40 мс, чтобы Clock не забивал светодиод)
+                // Фиолетовая вспышка при приеме Clock/CC от FM-1
                 uint32_t now = to_ms_since_boot(get_absolute_time());
                 if (!flash_active || (now - last_flash_ms > 40)) {
                     ws2812_set_rgb(180, 0, 255);
