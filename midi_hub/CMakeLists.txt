@@ -7,8 +7,11 @@ set(CMAKE_CXX_STANDARD 17)
 
 pico_sdk_init()
 
-# Adjust path if Pico-PIO-USB is located under lib/Pico-PIO-USB in your repo
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../lib/Pico-PIO-USB pio_usb)
+if(NOT DEFINED PIO_USB_PATH)
+    set(PIO_USB_PATH "$ENV{HOME}/Pico-PIO-USB")
+endif()
+
+add_subdirectory(${PIO_USB_PATH} pio_usb)
 
 add_executable(rp2040_midi_hub
     main.c
