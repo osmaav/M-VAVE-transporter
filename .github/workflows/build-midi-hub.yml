@@ -10,10 +10,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository with submodules
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Install ARM GCC and CMake
         run: |
@@ -25,9 +23,16 @@ jobs:
           git clone --depth 1 --branch 2.2.0 https://github.com $HOME/pico-sdk
           cd $HOME/pico-sdk && git submodule update --init
 
+      - name: Clone Pico-PIO-USB
+        run: |
+          git clone --depth 1 https://github.com $HOME/Pico-PIO-USB
+
       - name: Build UF2 for Waveshare RP2040-Zero
         run: |
-          cmake -S midi_hub -B build -DPICO_SDK_PATH=$HOME/pico-sdk -DPICO_BOARD=waveshare_rp2040_zero
+          cmake -S midi_hub -B build \
+            -DPICO_SDK_PATH=$HOME/pico-sdk \
+            -DPIO_USB_PATH=$HOME/Pico-PIO-USB \
+            -DPICO_BOARD=waveshare_rp2040_zero
           cmake --build build -j$(nproc)
 
       - name: Upload UF2 Artifact
