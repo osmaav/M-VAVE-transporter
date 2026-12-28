@@ -20,18 +20,20 @@ jobs:
 
       - name: Clone Pico SDK 2.2.0
         run: |
-          git clone --depth 1 --branch 2.2.0 https://github.com $HOME/pico-sdk
-          cd $HOME/pico-sdk && git submodule update --init
+          GH="https://github.com"
+          git clone --depth 1 --branch 2.2.0 "$GH/raspberrypi/pico-sdk.git" "$HOME/pico-sdk"
+          cd "$HOME/pico-sdk" && git submodule update --init
 
       - name: Clone Pico-PIO-USB
         run: |
-          git clone --depth 1 https://github.com $HOME/Pico-PIO-USB
+          GH="https://github.com"
+          git clone --depth 1 "$GH/sekigon-gonnoc/Pico-PIO-USB.git" "$HOME/Pico-PIO-USB"
 
       - name: Build UF2 for Waveshare RP2040-Zero
         run: |
           cmake -S midi_hub -B build \
-            -DPICO_SDK_PATH=$HOME/pico-sdk \
-            -DPIO_USB_PATH=$HOME/Pico-PIO-USB \
+            -DPICO_SDK_PATH="$HOME/pico-sdk" \
+            -DPIO_USB_PATH="$HOME/Pico-PIO-USB" \
             -DPICO_BOARD=waveshare_rp2040_zero
           cmake --build build -j$(nproc)
 
