@@ -25,6 +25,7 @@ extern "C" {
 #define CFG_TUH_ENUMERATION_BUFSIZE 256
 #define CFG_TUH_HUB                 1
 #define CFG_TUH_MIDI                1
+#define CFG_TUH_MIDI_STREAM_API     1
 #define CFG_TUH_DEVICE_MAX          4
 #define CFG_TUH_MIDI_RX_BUFSIZE     64
 #define CFG_TUH_MIDI_TX_BUFSIZE     64
