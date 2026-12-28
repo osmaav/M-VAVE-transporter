@@ -11,6 +11,9 @@ if(NOT DEFINED PIO_USB_PATH)
     set(PIO_USB_PATH "$ENV{HOME}/Pico-PIO-USB")
 endif()
 
+# ВАЖНО: задаём глобально ДО add_subdirectory, чтобы Pico-PIO-USB скомпилировал hcd_pio_usb.c
+add_compile_definitions(PIO_USB_USE_TINYUSB)
+
 add_subdirectory(${PIO_USB_PATH} pio_usb)
 
 add_executable(rp2040_midi_hub
@@ -20,10 +23,6 @@ add_executable(rp2040_midi_hub
 
 target_include_directories(rp2040_midi_hub PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
-)
-
-target_compile_definitions(rp2040_midi_hub PRIVATE
-    PIO_USB_USE_TINYUSB
 )
 
 target_link_libraries(rp2040_midi_hub PRIVATE
