@@ -18,11 +18,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential
 
-      - name: Clone Pico SDK 2.2.0
+      - name: Clone Pico SDK 2.2.0 & Update TinyUSB
         run: |
           GH="https://github.com"
           git clone --depth 1 --branch 2.2.0 "$GH/raspberrypi/pico-sdk.git" "$HOME/pico-sdk"
           cd "$HOME/pico-sdk" && git submodule update --init
+          rm -rf "$HOME/pico-sdk/lib/tinyusb"
+          git clone --depth 1 "$GH/hathach/tinyusb.git" "$HOME/pico-sdk/lib/tinyusb"
 
       - name: Clone Pico-PIO-USB
         run: |
